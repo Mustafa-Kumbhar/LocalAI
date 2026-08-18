@@ -143,7 +143,7 @@ class MainViewModel @Inject constructor(
             val safeContext = if (combinedText.isNotBlank()) {
                 pdfTextExtractor.selectRelevantPages(combinedText, question)
             } else {
-                "No uploaded document or custom text provided. General clinical copilot query mode."
+                "No uploaded document or custom text provided. General knowledge query mode."
             }
 
             val llmResult = llmManager.generateAnswer(safeContext, question)

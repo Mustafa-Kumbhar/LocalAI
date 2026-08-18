@@ -19,10 +19,21 @@ class LocalSlideOcrEngine @Inject constructor() {
         val image = InputImage.fromBitmap(bitmap, 0)
         recognizer.process(image)
             .addOnSuccessListener { visionText ->
-                if (continuation.isActive) continuation.resume(visionText.text)
+                val cleanedText = cleanOcrText(visionText.text)
+                if (continuation.isActive) continuation.resume(cleanedText)
             }
             .addOnFailureListener {
                 if (continuation.isActive) continuation.resume("")
             }
+    }
+
+    fun cleanOcrText(rawText: String): String {
+        if (rawText.isBlank()) return ""
+        return rawText
+            .replace(Regex("(\\w+)-\\s*\\n\\s*(\\w+)"), "$1$2") // Join words hyphenated across lines
+            .replace(Regex("[\\r\\t\\v]"), " ")
+            .replace(Regex(" {2,}"), " ")
+            .replace(Regex(" ([,\\.\\?!;:])"), "$1")
+            .trim()
     }
 }

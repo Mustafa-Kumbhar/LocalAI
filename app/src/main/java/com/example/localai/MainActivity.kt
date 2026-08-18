@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
                         OptInTopAppBar()
                     }
                 ) { innerPadding ->
-                    ClinicalCopilotScreen(
+                    LocalAiAssistantScreen(
                         viewModel = viewModel,
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -73,8 +74,8 @@ fun OptInTopAppBar() {
     TopAppBar(
         title = {
             Column {
-                Text("Clinical Sales Copilot", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                Text("Qwen 3.5 2B On-Device AI Engine", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Universal Local AI Copilot", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("Qwen 2.5 1.5B On-Device AI Engine", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -84,7 +85,7 @@ fun OptInTopAppBar() {
 }
 
 @Composable
-fun ClinicalCopilotScreen(
+fun LocalAiAssistantScreen(
     viewModel: MainViewModel,
     modifier: Modifier = Modifier
 ) {
@@ -93,7 +94,7 @@ fun ClinicalCopilotScreen(
     val downloadState by viewModel.downloadState.collectAsState()
     val knowledgeItems by viewModel.knowledgeItems.collectAsState()
 
-    var doctorQuestion by remember { mutableStateOf("") }
+    var userQuery by remember { mutableStateOf("") }
     var customTitle by remember { mutableStateOf("") }
     var customContent by remember { mutableStateOf("") }
     var showAddCustomDialog by remember { mutableStateOf(false) }
@@ -131,7 +132,7 @@ fun ClinicalCopilotScreen(
                     Text("1. Ingest Knowledge Base Context", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Upload presentation PDFs/documents or enter custom text notes to train/index your local AI copilot.",
+                        "Upload PDFs/documents or enter custom text notes to index into your local AI model.",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -173,31 +174,31 @@ fun ClinicalCopilotScreen(
             }
         }
 
-        // Doctor Query Card
+        // Query Input Card
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("2. Ask Clinical / Doctor Query", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("2. Ask Any Question / Query", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedTextField(
-                        value = doctorQuestion,
-                        onValueChange = { doctorQuestion = it },
+                        value = userQuery,
+                        onValueChange = { userQuery = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("e.g. What is the efficacy rate and side effect profile?") },
+                        placeholder = { Text("e.g. Ask any question or request key takeaways from your documents...") },
                         maxLines = 3,
                         trailingIcon = {
                             IconButton(
                                 onClick = {
-                                    if (doctorQuestion.isNotBlank()) {
-                                        viewModel.queryCopilot(doctorQuestion)
+                                    if (userQuery.isNotBlank()) {
+                                        viewModel.queryCopilot(userQuery)
                                     }
                                 }
                             ) {
-                                Icon(Icons.Default.Send, contentDescription = "Submit")
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Submit")
                             }
                         }
                     )
@@ -205,12 +206,12 @@ fun ClinicalCopilotScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
                         onClick = {
-                            if (doctorQuestion.isNotBlank()) {
-                                viewModel.queryCopilot(doctorQuestion)
+                            if (userQuery.isNotBlank()) {
+                                viewModel.queryCopilot(userQuery)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = doctorQuestion.isNotBlank()
+                        enabled = userQuery.isNotBlank()
                     ) {
                         Text("Generate Sub-5s Local AI Answer")
                     }
@@ -324,7 +325,7 @@ fun ModelStatusCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (downloadState.isAvailable) "100% On-Device Qwen 3.5 LLM Active" else "Qwen 3.5 Model Not Downloaded",
+                    text = if (downloadState.isAvailable) "100% On-Device Qwen 2.5 LLM Active" else "Qwen 2.5 1.5B Model Not Downloaded",
                     fontWeight = FontWeight.Bold,
                     color = if (downloadState.isAvailable) Color(0xFF2E7D32) else Color(0xFFE65100)
                 )
@@ -333,14 +334,17 @@ fun ModelStatusCard(
             if (!downloadState.isAvailable) {
                 Spacer(modifier = Modifier.height(8.dp))
                 if (downloadState.isDownloading) {
-                    Text("Downloading Qwen3.5-2B-Instruct.task: ${downloadState.progressPercent}%", fontSize = 13.sp)
+                    Text(
+                        "Downloading Qwen2.5-1.5B model: ${downloadState.progressPercent}%",
+                        fontSize = 13.sp
+                    )
                     Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { downloadState.progressPercent / 100f },
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    Text("Model will run offline via Smart Matcher until Qwen 3.5 .task file is downloaded.", fontSize = 12.sp)
+                    Text("Model will run offline via Smart Matcher until Qwen 2.5 1.5B .task file is downloaded.", fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(onClick = onDownloadClick) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null)
@@ -364,7 +368,7 @@ fun KnowledgeItemRow(item: KnowledgeItem, onDelete: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = if (item.type == KnowledgeType.PDF_DOCUMENT) Icons.Default.Description else Icons.Default.Notes,
+                imageVector = if (item.type == KnowledgeType.PDF_DOCUMENT) Icons.Default.Description else Icons.AutoMirrored.Filled.Notes,
                 contentDescription = null
             )
             Spacer(modifier = Modifier.width(12.dp))

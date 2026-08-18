@@ -1,9 +1,14 @@
 package com.example.localai.domain.ai
 
+import android.content.Context
 import android.net.Uri
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,10 +27,65 @@ enum class KnowledgeType {
 
 @Singleton
 class KnowledgeBaseManager @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val pdfTextExtractor: PdfTextExtractor
 ) {
     private val _items = MutableStateFlow<List<KnowledgeItem>>(emptyList())
     val items: StateFlow<List<KnowledgeItem>> = _items.asStateFlow()
+
+    private val storageFile: File by lazy {
+        val dir = File(context.filesDir, "knowledge_base").apply { if (!exists()) mkdirs() }
+        File(dir, "knowledge_items.json")
+    }
+
+    init {
+        loadFromDisk()
+    }
+
+    private fun loadFromDisk() {
+        try {
+            if (!storageFile.exists()) return
+            val jsonStr = storageFile.readText()
+            if (jsonStr.isBlank()) return
+
+            val jsonArray = JSONArray(jsonStr)
+            val list = mutableListOf<KnowledgeItem>()
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.getJSONObject(i)
+                list.add(
+                    KnowledgeItem(
+                        id = obj.getString("id"),
+                        title = obj.getString("title"),
+                        content = obj.getString("content"),
+                        type = KnowledgeType.valueOf(obj.getString("type")),
+                        timestamp = obj.optLong("timestamp", System.currentTimeMillis())
+                    )
+                )
+            }
+            _items.value = list
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun saveToDisk() {
+        try {
+            val jsonArray = JSONArray()
+            _items.value.forEach { item ->
+                val obj = JSONObject().apply {
+                    put("id", item.id)
+                    put("title", item.title)
+                    put("content", item.content)
+                    put("type", item.type.name)
+                    put("timestamp", item.timestamp)
+                }
+                jsonArray.put(obj)
+            }
+            storageFile.writeText(jsonArray.toString())
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
 
     suspend fun addPdfDocument(uri: Uri, fileName: String): Result<KnowledgeItem> {
         return runCatching {
@@ -40,6 +100,7 @@ class KnowledgeBaseManager @Inject constructor(
                 type = KnowledgeType.PDF_DOCUMENT
             )
             _items.value = _items.value + item
+            saveToDisk()
             item
         }
     }
@@ -52,21 +113,24 @@ class KnowledgeBaseManager @Inject constructor(
             type = KnowledgeType.CUSTOM_TEXT
         )
         _items.value = _items.value + item
+        saveToDisk()
         return item
     }
 
     fun removeItem(id: String) {
         _items.value = _items.value.filterNot { it.id == id }
+        saveToDisk()
     }
 
     fun clearAll() {
         _items.value = emptyList()
+        saveToDisk()
     }
 
     fun getCombinedKnowledgeText(): String {
         if (_items.value.isEmpty()) return ""
         return _items.value.joinToString("\n\n---\n\n") { item ->
-            "=== [SOURCE: ${item.title} (${item.type})] ===\n${item.content}"
+            "=== [SOURCE: ${item.title} (${item.type.name})] ===\n${item.content}"
         }
     }
 }

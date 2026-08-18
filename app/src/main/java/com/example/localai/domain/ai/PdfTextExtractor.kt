@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.example.localai.medical.MedicalKeywords
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -79,19 +80,23 @@ class PdfTextExtractor @Inject constructor(
         return File(cacheDir, "pdf_uploads").apply { mkdirs() }
     }
 
-    fun selectRelevantPages(fullPdfText: String, doctorQuestion: String, maxLength: Int = 2500): String {
+    fun selectRelevantPages(fullPdfText: String, userQuery: String, maxLength: Int = 3500): String {
         if (fullPdfText.isBlank() || fullPdfText.length <= maxLength) return fullPdfText
 
         val pages = fullPdfText.split(Regex("(?=\\[Page \\d+\\])")).map { it.trim() }.filter { it.isNotBlank() }
-        val qTokens = doctorQuestion.lowercase().split(Regex("[\\s,;\\?\\.\\-]+")).filter { it.length >= 2 }
+        val qTokens = userQuery.lowercase().split(Regex("[\\s,;\\?\\.\\-]+")).filter { it.length >= 2 }
+        val medKeywords = MedicalKeywords.findMedicalKeywords(userQuery)
 
-        if (qTokens.isEmpty()) return fullPdfText.take(maxLength)
+        if (qTokens.isEmpty() && medKeywords.isEmpty()) return fullPdfText.take(maxLength)
 
         val scoredPages = pages.map { page ->
             val pageLower = page.lowercase()
             var score = 0
             for (token in qTokens) {
                 if (pageLower.contains(token)) score += if (token.length > 3) 3 else 1
+            }
+            for (kw in medKeywords) {
+                if (pageLower.contains(kw)) score += 5
             }
             page to score
         }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }

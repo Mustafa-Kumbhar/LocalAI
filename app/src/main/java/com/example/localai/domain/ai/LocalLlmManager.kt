@@ -1,6 +1,7 @@
 package com.example.localai.domain.ai
 
 import android.content.Context
+import com.example.localai.medical.MedicalKeywords
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +15,8 @@ class LocalLlmManager @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private var llmInference: LlmInference? = null
-    private val defaultModelFileName = "Qwen3.5-2B-Instruct.task"
+    private val defaultModelFileName =
+        "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.task"
 
     fun getModelFile(): File {
         val modelsDir = File(context.filesDir, "models").apply { if (!exists()) mkdirs() }
@@ -30,36 +32,43 @@ class LocalLlmManager @Inject constructor(
     fun initializeEngine(): Boolean {
         if (llmInference != null) return true
         val modelFile = getModelFile()
-        if (!modelFile.exists()) return false
+        if (!modelFile.exists() || modelFile.length() == 0L) return false
 
         return try {
             val options = LlmInference.LlmInferenceOptions.builder()
                 .setModelPath(modelFile.absolutePath)
-                .setMaxTokens(1536) // Optimized sequence buffer for fast GPU execution & avoiding C++ OUT_OF_RANGE crashes
+                .setMaxTokens(2048) // Increased sequence buffer to allow thorough, detailed answers
                 .build()
             llmInference = LlmInference.createFromOptions(context, options)
             true
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             e.printStackTrace()
+            llmInference = null
             false
         }
     }
 
-    suspend fun generateAnswer(slideText: String, doctorQuestion: String): Result<List<String>> = withContext(Dispatchers.Default) {
+    suspend fun generateAnswer(contextText: String, userQuery: String): Result<List<String>> = withContext(Dispatchers.Default) {
         runCatching {
-            // Trim input context to ensure fast prefill (<2s) on mobile GPU
-            val safeSlideText = if (slideText.length > 1500) slideText.take(1500) + "\n..." else slideText
+            // Trim input context to ensure fast prefill while supporting detailed context
+            val safeContextText = if (contextText.length > 3000) contextText.take(3000) + "\n..." else contextText
+            val detectedKeywords = MedicalKeywords.findMedicalKeywords(userQuery)
 
             if (isModelAvailable() && initializeEngine()) {
-                // Qwen 2.5 / 3.5 ChatML format
+                val keywordHint = if (detectedKeywords.isNotEmpty()) {
+                    "\nIdentified Key Terms: ${detectedKeywords.joinToString(", ")}"
+                } else ""
+
+                // Qwen ChatML prompt instructing the model to fix spelling/OCR typos and provide clean English output
                 val prompt = """
                     <|im_start|>system
-                    You are a clinical sales copilot. Answer the doctor's query concisely based ONLY on the slide text below. Return 2 short bullet points (max 40 words total).<|im_end|>
+                    You are an expert local AI knowledge assistant. Provide a clear, detailed, thorough, and accurate answer to the user's query based on the document and knowledge context provided below.
+                    CRITICAL INSTRUCTION: Automatically correct any OCR typos, bad line breaks, or spelling mistakes present in the source context text. Output all answers with perfect English spelling, clean grammar, and correct terminology.<|im_end|>
                     <|im_start|>user
-                    [SLIDE TEXT]
-                    $safeSlideText
-                    [DOCTOR QUESTION]
-                    $doctorQuestion<|im_end|>
+                    [DOCUMENT & KNOWLEDGE CONTEXT]
+                    $safeContextText
+                    [USER QUERY]$keywordHint
+                    $userQuery<|im_end|>
                     <|im_start|>assistant
                 """.trimIndent()
 
@@ -74,7 +83,7 @@ class LocalLlmManager @Inject constructor(
                 if (bullets.isNotEmpty()) return@runCatching bullets
             }
 
-            extractRelevantSlideBullets(slideText, doctorQuestion)
+            extractRelevantContextBullets(contextText, userQuery, detectedKeywords)
         }
     }
 
@@ -83,6 +92,8 @@ class LocalLlmManager @Inject constructor(
             .replace("<|im_end|>", "")
             .replace("<|im_start|>", "")
             .replace("\\n", "\n")
+            .replace(Regex("(\\w+)-\\s*\\n\\s*(\\w+)"), "$1$2")
+            .replace(Regex(" {2,}"), " ")
             .trim()
 
         return cleanText.split("\n")
@@ -90,19 +101,34 @@ class LocalLlmManager @Inject constructor(
             .filter { it.isNotBlank() && it.length >= 3 }
     }
 
-    private fun extractRelevantSlideBullets(slideText: String, question: String): List<String> {
+    private fun extractRelevantContextBullets(
+        contextText: String,
+        question: String,
+        medKeywords: List<String> = emptyList()
+    ): List<String> {
         // Fallback local keyword matcher when LLM is unavailable
-        val rawLines = slideText.lines().map { it.trim() }.filter { it.length >= 3 }
+        val rawLines = contextText.lines().map { it.trim() }.filter { it.length >= 3 }
         val qTokens = question.lowercase().split(Regex("\\s+")).filter { it.length >= 3 }
+        val searchTokens = (qTokens + medKeywords.map { it.lowercase() }).distinct()
 
-        if (qTokens.isNotEmpty() && rawLines.isNotEmpty()) {
+        if (searchTokens.isNotEmpty() && rawLines.isNotEmpty()) {
             val matched = rawLines.filter { line ->
                 val lineLower = line.lowercase()
-                qTokens.any { token -> lineLower.contains(token) }
+                searchTokens.any { token -> lineLower.contains(token) }
             }
-            if (matched.isNotEmpty()) return matched.take(2)
+            if (matched.isNotEmpty()) {
+                return matched.take(5).map { line ->
+                    line.replace(Regex("(\\w+)-\\s+(\\w+)"), "$1$2")
+                        .replace(Regex(" {2,}"), " ")
+                }
+            }
         }
 
-        return if (rawLines.isNotEmpty()) rawLines.take(2) else listOf("No matching slide context detected.")
+        return if (rawLines.isNotEmpty()) {
+            rawLines.take(5).map { line ->
+                line.replace(Regex("(\\w+)-\\s+(\\w+)"), "$1$2")
+                    .replace(Regex(" {2,}"), " ")
+            }
+        } else listOf("No matching document context detected.")
     }
 }
