@@ -1,0 +1,161 @@
+package com.example.localai.ui
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import com.example.localai.domain.ai.KnowledgeBaseManager
+import com.example.localai.domain.ai.KnowledgeItem
+import com.example.localai.domain.ai.LocalLlmManager
+import com.example.localai.domain.ai.PdfTextExtractor
+import com.example.localai.modeldownload.ModelDownloadManager
+import com.example.localai.modeldownload.ModelDownloadWorker
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface LocalCopilotUiState {
+    data object Idle : LocalCopilotUiState
+    data class Loading(val message: String) : LocalCopilotUiState
+    data class Success(
+        val bullets: List<String>,
+        val isLocalLlmActive: Boolean,
+        val sourceContextUsed: String
+    ) : LocalCopilotUiState
+    data class Error(val message: String) : LocalCopilotUiState
+}
+
+data class ModelDownloadUiState(
+    val isAvailable: Boolean = false,
+    val isDownloading: Boolean = false,
+    val progressPercent: Int = 0,
+    val downloadedMb: Long = 0,
+    val totalMb: Long = 0,
+    val error: String? = null
+)
+
+@HiltViewModel
+class MainViewModel @Inject constructor(
+    private val modelDownloadManager: ModelDownloadManager,
+    private val llmManager: LocalLlmManager,
+    private val pdfTextExtractor: PdfTextExtractor,
+    private val knowledgeBaseManager: KnowledgeBaseManager
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<LocalCopilotUiState>(LocalCopilotUiState.Idle)
+    val uiState: StateFlow<LocalCopilotUiState> = _uiState.asStateFlow()
+
+    private val _downloadState = MutableStateFlow(ModelDownloadUiState(isAvailable = llmManager.isModelAvailable()))
+    val downloadState: StateFlow<ModelDownloadUiState> = _downloadState.asStateFlow()
+
+    val knowledgeItems: StateFlow<List<KnowledgeItem>> = knowledgeBaseManager.items
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    init {
+        checkModelStatus()
+    }
+
+    fun checkModelStatus() {
+        _downloadState.value = _downloadState.value.copy(
+            isAvailable = llmManager.isModelAvailable()
+        )
+    }
+
+    fun startModelDownload(requireWifi: Boolean = true) {
+        modelDownloadManager.ensureModelDownloaded(requireWifi = requireWifi)
+    }
+
+    fun updateWorkInfo(workInfoList: List<WorkInfo>?) {
+        if (workInfoList.isNullOrEmpty()) return
+        val workInfo = workInfoList.firstOrNull() ?: return
+
+        when (workInfo.state) {
+            WorkInfo.State.RUNNING -> {
+                val progress = workInfo.progress.getInt(ModelDownloadWorker.KEY_PROGRESS, 0)
+                val downloaded = workInfo.progress.getLong(ModelDownloadWorker.KEY_DOWNLOADED_MB, 0)
+                val total = workInfo.progress.getLong(ModelDownloadWorker.KEY_TOTAL_MB, 0)
+                _downloadState.value = _downloadState.value.copy(
+                    isDownloading = true,
+                    progressPercent = progress,
+                    downloadedMb = downloaded,
+                    totalMb = total,
+                    error = null
+                )
+            }
+            WorkInfo.State.SUCCEEDED -> {
+                _downloadState.value = ModelDownloadUiState(
+                    isAvailable = llmManager.isModelAvailable(),
+                    isDownloading = false,
+                    progressPercent = 100
+                )
+            }
+            WorkInfo.State.FAILED -> {
+                val errorMsg = workInfo.outputData.getString(ModelDownloadWorker.KEY_ERROR) ?: "Download failed"
+                _downloadState.value = _downloadState.value.copy(
+                    isDownloading = false,
+                    error = errorMsg
+                )
+            }
+            else -> {}
+        }
+    }
+
+    fun uploadPdfDocument(uri: Uri, fileName: String) {
+        viewModelScope.launch {
+            _uiState.value = LocalCopilotUiState.Loading("Extracting text and slide OCR from $fileName...")
+            val result = knowledgeBaseManager.addPdfDocument(uri, fileName)
+            result.onSuccess { item ->
+                _uiState.value = LocalCopilotUiState.Success(
+                    bullets = listOf("Uploaded and indexed ${item.title}", "Extracted ${item.content.length} characters of slide text."),
+                    isLocalLlmActive = llmManager.isModelAvailable(),
+                    sourceContextUsed = item.title
+                )
+            }.onFailure { ex ->
+                _uiState.value = LocalCopilotUiState.Error(ex.message ?: "Failed to extract PDF")
+            }
+        }
+    }
+
+    fun addCustomKnowledge(title: String, content: String) {
+        if (content.isBlank()) return
+        val item = knowledgeBaseManager.addCustomText(title, content)
+        _uiState.value = LocalCopilotUiState.Success(
+            bullets = listOf("Added custom knowledge: ${item.title}", "Ingested ${content.length} characters into active context."),
+            isLocalLlmActive = llmManager.isModelAvailable(),
+            sourceContextUsed = item.title
+        )
+    }
+
+    fun removeKnowledgeItem(id: String) {
+        knowledgeBaseManager.removeItem(id)
+    }
+
+    fun queryCopilot(question: String) {
+        if (question.isBlank()) return
+        viewModelScope.launch {
+            _uiState.value = LocalCopilotUiState.Loading("Searching active knowledge & generating sub-5s response...")
+            val combinedText = knowledgeBaseManager.getCombinedKnowledgeText()
+            val safeContext = if (combinedText.isNotBlank()) {
+                pdfTextExtractor.selectRelevantPages(combinedText, question)
+            } else {
+                "No uploaded document or custom text provided. General clinical copilot query mode."
+            }
+
+            val llmResult = llmManager.generateAnswer(safeContext, question)
+            llmResult.onSuccess { bullets ->
+                _uiState.value = LocalCopilotUiState.Success(
+                    bullets = bullets,
+                    isLocalLlmActive = llmManager.isModelAvailable(),
+                    sourceContextUsed = safeContext.take(100) + "..."
+                )
+            }.onFailure { error ->
+                _uiState.value = LocalCopilotUiState.Error(error.message ?: "Inference error")
+            }
+        }
+    }
+}
