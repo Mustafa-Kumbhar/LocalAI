@@ -1,6 +1,7 @@
 package com.app.localai.ui
 
 import android.net.Uri
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -25,7 +26,9 @@ sealed interface LocalCopilotUiState {
     data class Success(
         val bullets: List<String>,
         val isLocalLlmActive: Boolean,
-        val sourceContextUsed: String
+        val sourceContextUsed: String,
+        val elapsedMs: Long? = null,
+        val llmError: String? = null
     ) : LocalCopilotUiState
     data class Error(val message: String) : LocalCopilotUiState
 }
@@ -138,7 +141,7 @@ class MainViewModel @Inject constructor(
     fun queryCopilot(question: String) {
         if (question.isBlank()) return
         viewModelScope.launch {
-            _uiState.value = LocalCopilotUiState.Loading("Searching active knowledge & generating sub-5s response...")
+            _uiState.value = LocalCopilotUiState.Loading("Generating answer…")
             val combinedText = knowledgeBaseManager.getCombinedKnowledgeText()
             val safeContext = if (combinedText.isNotBlank()) {
                 pdfTextExtractor.selectRelevantPages(combinedText, question)
@@ -146,12 +149,15 @@ class MainViewModel @Inject constructor(
                 "No uploaded document or custom text provided. General knowledge query mode."
             }
 
+            val startMs = SystemClock.elapsedRealtime()
             val llmResult = llmManager.generateAnswer(safeContext, question)
-            llmResult.onSuccess { bullets ->
+            llmResult.onSuccess { answer ->
                 _uiState.value = LocalCopilotUiState.Success(
-                    bullets = bullets,
-                    isLocalLlmActive = llmManager.isModelAvailable(),
-                    sourceContextUsed = safeContext.take(100) + "..."
+                    bullets = answer.bullets,
+                    isLocalLlmActive = answer.usedLlm,
+                    sourceContextUsed = safeContext.take(100) + "...",
+                    elapsedMs = SystemClock.elapsedRealtime() - startMs,
+                    llmError = answer.llmError
                 )
             }.onFailure { error ->
                 _uiState.value = LocalCopilotUiState.Error(error.message ?: "Inference error")

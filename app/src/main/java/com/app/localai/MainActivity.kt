@@ -4,6 +4,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.text.format.DateUtils
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -213,7 +214,7 @@ fun LocalAiAssistantScreen(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = userQuery.isNotBlank()
                     ) {
-                        Text("Generate Sub-5s Local AI Answer")
+                        Text("Generate Local AI Answer")
                     }
                 }
             }
@@ -404,9 +405,24 @@ fun ResultsCard(state: LocalCopilotUiState.Success) {
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Sub-5s Response", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                state.elapsedMs?.let { elapsedMs ->
+                    Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        "%.1f s".format(elapsedMs / DateUtils.SECOND_IN_MILLIS.toDouble()),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            state.llmError?.let { error ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "$error Showing offline matcher results instead.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))

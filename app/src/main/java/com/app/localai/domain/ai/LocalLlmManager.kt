@@ -10,6 +10,13 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** [llmError] is set when the model is installed but failed, so [bullets] came from the offline matcher. */
+data class LocalAnswer(
+    val bullets: List<String>,
+    val usedLlm: Boolean,
+    val llmError: String? = null
+)
+
 @Singleton
 class LocalLlmManager @Inject constructor(
     @ApplicationContext private val context: Context
@@ -48,13 +55,16 @@ class LocalLlmManager @Inject constructor(
         }
     }
 
-    suspend fun generateAnswer(contextText: String, userQuery: String): Result<List<String>> = withContext(Dispatchers.Default) {
+    suspend fun generateAnswer(contextText: String, userQuery: String): Result<LocalAnswer> = withContext(Dispatchers.Default) {
         runCatching {
             // Trim input context to ensure fast prefill while supporting detailed context
             val safeContextText = if (contextText.length > 3000) contextText.take(3000) + "\n..." else contextText
             val detectedKeywords = MedicalKeywords.findMedicalKeywords(userQuery)
 
-            if (isModelAvailable() && initializeEngine()) {
+            var llmError: String? = null
+            if (isModelAvailable() && !initializeEngine()) {
+                llmError = "The AI model could not be loaded."
+            } else if (isModelAvailable()) {
                 val keywordHint = if (detectedKeywords.isNotEmpty()) {
                     "\nIdentified Key Terms: ${detectedKeywords.joinToString(", ")}"
                 } else ""
@@ -76,14 +86,20 @@ class LocalLlmManager @Inject constructor(
                     llmInference?.generateResponse(prompt) ?: ""
                 } catch (e: Throwable) {
                     e.printStackTrace()
+                    llmError = "The AI model failed to generate an answer."
                     ""
                 }
 
                 val bullets = parseBullets(rawResponse)
-                if (bullets.isNotEmpty()) return@runCatching bullets
+                if (bullets.isNotEmpty()) return@runCatching LocalAnswer(bullets, usedLlm = true)
+                llmError = llmError ?: "The AI model returned an empty answer."
             }
 
-            extractRelevantContextBullets(contextText, userQuery, detectedKeywords)
+            LocalAnswer(
+                bullets = extractRelevantContextBullets(contextText, userQuery, detectedKeywords),
+                usedLlm = false,
+                llmError = llmError
+            )
         }
     }
 
