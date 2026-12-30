@@ -1,11 +1,11 @@
-package com.example.localai.domain.ai
+package com.app.localai.domain.ai
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import com.example.localai.medical.MedicalKeywords
+import com.app.localai.medical.MedicalKeywords
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

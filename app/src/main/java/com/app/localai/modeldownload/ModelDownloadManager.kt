@@ -1,4 +1,4 @@
-package com.example.localai.modeldownload
+package com.app.localai.modeldownload
 
 import android.content.Context
 import androidx.lifecycle.LiveData
@@ -8,7 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import com.example.localai.domain.ai.LocalLlmManager
+import com.app.localai.domain.ai.LocalLlmManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton

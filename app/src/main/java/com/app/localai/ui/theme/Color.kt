@@ -1,4 +1,4 @@
-package com.example.localai.ui.theme
+package com.app.localai.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

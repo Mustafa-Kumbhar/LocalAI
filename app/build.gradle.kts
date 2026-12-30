@@ -4,24 +4,46 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.detekt)
 }
 
+fun env(name: String): String? =
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+
+// Set by .github/workflows/android-cicd.yml. Local builds fall back to 1 / "1.0.0-local".
+val ciRunNumber = env("CI_RUN_NUMBER")?.toInt()
+
+// Path to the release keystore. When unset (local builds), release artifacts are left unsigned.
+val releaseKeystorePath = env("KEYSTORE_PATH")
+
 android {
-    namespace = "com.example.localai"
+    namespace = "com.app.localai"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.localai"
+        applicationId = "com.app.localai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = ciRunNumber ?: 1
+        versionName = "1.0.${ciRunNumber ?: "0-local"}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystorePath != null) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = env("KEYSTORE_PASSWORD")
+                keyAlias = env("KEY_ALIAS")
+                keyPassword = env("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -44,6 +66,13 @@ android {
             useLegacyPackaging = false
         }
     }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    // Issues that predate CI. Regenerate with: ./gradlew :app:detektBaseline
+    baseline = rootProject.file("config/detekt/baseline.xml")
 }
 
 dependencies {

@@ -1,4 +1,4 @@
-package com.example.localai.modeldownload
+package com.app.localai.modeldownload
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker

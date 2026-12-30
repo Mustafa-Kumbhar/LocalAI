@@ -1,4 +1,4 @@
-package com.example.localai.medical
+package com.app.localai.medical
 
 object MedicalKeywords {
 

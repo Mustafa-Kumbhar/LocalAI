@@ -1,7 +1,7 @@
-package com.example.localai.domain.ai
+package com.app.localai.domain.ai
 
 import android.content.Context
-import com.example.localai.medical.MedicalKeywords
+import com.app.localai.medical.MedicalKeywords
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

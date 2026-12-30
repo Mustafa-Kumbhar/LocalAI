@@ -1,4 +1,4 @@
-package com.example.localai
+package com.app.localai
 
 import android.database.Cursor
 import android.net.Uri
@@ -26,12 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.localai.domain.ai.KnowledgeItem
-import com.example.localai.domain.ai.KnowledgeType
-import com.example.localai.modeldownload.ModelDownloadManager
-import com.example.localai.ui.LocalCopilotUiState
-import com.example.localai.ui.MainViewModel
-import com.example.localai.ui.theme.LocalAITheme
+import com.app.localai.domain.ai.KnowledgeItem
+import com.app.localai.domain.ai.KnowledgeType
+import com.app.localai.modeldownload.ModelDownloadManager
+import com.app.localai.ui.LocalCopilotUiState
+import com.app.localai.ui.MainViewModel
+import com.app.localai.ui.theme.LocalAITheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -307,7 +307,7 @@ fun LocalAiAssistantScreen(
 
 @Composable
 fun ModelStatusCard(
-    downloadState: com.example.localai.ui.ModelDownloadUiState,
+    downloadState: com.app.localai.ui.ModelDownloadUiState,
     onDownloadClick: () -> Unit
 ) {
     Card(

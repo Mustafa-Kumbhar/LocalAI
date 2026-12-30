@@ -1,4 +1,4 @@
-package com.example.localai.domain.ai
+package com.app.localai.domain.ai
 
 import android.content.Context
 import android.net.Uri

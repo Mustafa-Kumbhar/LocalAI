@@ -1,4 +1,4 @@
-package com.example.localai
+package com.app.localai
 
 import org.junit.Test
 

@@ -1,15 +1,15 @@
-package com.example.localai.ui
+package com.app.localai.ui
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
-import com.example.localai.domain.ai.KnowledgeBaseManager
-import com.example.localai.domain.ai.KnowledgeItem
-import com.example.localai.domain.ai.LocalLlmManager
-import com.example.localai.domain.ai.PdfTextExtractor
-import com.example.localai.modeldownload.ModelDownloadManager
-import com.example.localai.modeldownload.ModelDownloadWorker
+import com.app.localai.domain.ai.KnowledgeBaseManager
+import com.app.localai.domain.ai.KnowledgeItem
+import com.app.localai.domain.ai.LocalLlmManager
+import com.app.localai.domain.ai.PdfTextExtractor
+import com.app.localai.modeldownload.ModelDownloadManager
+import com.app.localai.modeldownload.ModelDownloadWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

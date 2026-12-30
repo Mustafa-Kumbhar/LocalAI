@@ -1,9 +1,9 @@
-package com.example.localai
+package com.app.localai
 
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import com.example.localai.modeldownload.ModelDownloadManager
+import com.app.localai.modeldownload.ModelDownloadManager
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 

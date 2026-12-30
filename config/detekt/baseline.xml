@@ -1,0 +1,78 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:ModelDownloadWorker.kt$ModelDownloadWorker$private suspend fun downloadWithResume(partFile: File)</ID>
+    <ID>CyclomaticComplexMethod:PdfTextExtractor.kt$PdfTextExtractor$fun selectRelevantPages(fullPdfText: String, userQuery: String, maxLength: Int = 3500): String</ID>
+    <ID>LongMethod:MainActivity.kt$@Composable fun LocalAiAssistantScreen( viewModel: MainViewModel, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:ModelDownloadWorker.kt$ModelDownloadWorker$override suspend fun doWork(): Result</ID>
+    <ID>LongMethod:ModelDownloadWorker.kt$ModelDownloadWorker$private suspend fun downloadWithResume(partFile: File)</ID>
+    <ID>MagicNumber:Color.kt$0xFF625b71</ID>
+    <ID>MagicNumber:Color.kt$0xFF6650a4</ID>
+    <ID>MagicNumber:Color.kt$0xFF7D5260</ID>
+    <ID>MagicNumber:Color.kt$0xFFCCC2DC</ID>
+    <ID>MagicNumber:Color.kt$0xFFD0BCFF</ID>
+    <ID>MagicNumber:Color.kt$0xFFEFB8C8</ID>
+    <ID>MagicNumber:LocalLlmManager.kt$LocalLlmManager$2048</ID>
+    <ID>MagicNumber:LocalLlmManager.kt$LocalLlmManager$3</ID>
+    <ID>MagicNumber:LocalLlmManager.kt$LocalLlmManager$3000</ID>
+    <ID>MagicNumber:LocalLlmManager.kt$LocalLlmManager$5</ID>
+    <ID>MagicNumber:MainActivity.kt$0xFF1565C0</ID>
+    <ID>MagicNumber:MainActivity.kt$0xFF2E7D32</ID>
+    <ID>MagicNumber:MainActivity.kt$0xFFE3F2FD</ID>
+    <ID>MagicNumber:MainActivity.kt$0xFFE65100</ID>
+    <ID>MagicNumber:MainActivity.kt$0xFFE8F5E9</ID>
+    <ID>MagicNumber:MainActivity.kt$0xFFFFF3E0</ID>
+    <ID>MagicNumber:MainViewModel.kt$MainViewModel$100</ID>
+    <ID>MagicNumber:MainViewModel.kt$MainViewModel$5000</ID>
+    <ID>MagicNumber:ModelDownloadWorker.kt$ModelDownloadWorker$100</ID>
+    <ID>MagicNumber:ModelDownloadWorker.kt$ModelDownloadWorker$1024</ID>
+    <ID>MagicNumber:ModelDownloadWorker.kt$ModelDownloadWorker$206</ID>
+    <ID>MagicNumber:ModelDownloadWorker.kt$ModelDownloadWorker$30</ID>
+    <ID>MagicNumber:ModelDownloadWorker.kt$ModelDownloadWorker$5</ID>
+    <ID>MagicNumber:ModelDownloadWorker.kt$ModelDownloadWorker$60</ID>
+    <ID>MagicNumber:PdfTextExtractor.kt$PdfTextExtractor$3</ID>
+    <ID>MagicNumber:PdfTextExtractor.kt$PdfTextExtractor$400</ID>
+    <ID>MagicNumber:PdfTextExtractor.kt$PdfTextExtractor$5</ID>
+    <ID>MagicNumber:PdfTextExtractor.kt$PdfTextExtractor$500</ID>
+    <ID>MaxLineLength:LocalLlmManager.kt$LocalLlmManager$suspend</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text("${item.content.length} chars indexed", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text("Model will run offline via Smart Matcher until Qwen 2.5 1.5B .task file is downloaded.", fontSize = 12.sp)</ID>
+    <ID>MaxLineLength:MainActivity.kt$Text("Qwen 2.5 1.5B On-Device AI Engine", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:MainActivity.kt$imageVector = if (item.type == KnowledgeType.PDF_DOCUMENT) Icons.Default.Description else Icons.AutoMirrored.Filled.Notes</ID>
+    <ID>MaxLineLength:MainActivity.kt$text = if (downloadState.isAvailable) "100% On-Device Qwen 2.5 LLM Active" else "Qwen 2.5 1.5B Model Not Downloaded"</ID>
+    <ID>MaxLineLength:MainViewModel.kt$MainViewModel$bullets = listOf("Added custom knowledge: ${item.title}", "Ingested ${content.length} characters into active context.")</ID>
+    <ID>MaxLineLength:MainViewModel.kt$MainViewModel$bullets = listOf("Uploaded and indexed ${item.title}", "Extracted ${item.content.length} characters of slide text.")</ID>
+    <ID>MaxLineLength:ModelDownloadWorker.kt$ModelDownloadWorker.Companion$"https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.task"</ID>
+    <ID>NestedBlockDepth:MainActivity.kt$private fun getFileName(context: android.content.Context, uri: Uri): String</ID>
+    <ID>NestedBlockDepth:ModelDownloadWorker.kt$ModelDownloadWorker$private suspend fun downloadWithResume(partFile: File)</ID>
+    <ID>NewLineAtEndOfFile:Color.kt$com.app.localai.ui.theme.Color.kt</ID>
+    <ID>NewLineAtEndOfFile:ExampleUnitTest.kt$com.app.localai.ExampleUnitTest.kt</ID>
+    <ID>NewLineAtEndOfFile:MainActivity.kt$com.app.localai.MainActivity.kt</ID>
+    <ID>NewLineAtEndOfFile:ModelDownloadWorker.kt$com.app.localai.modeldownload.ModelDownloadWorker.kt</ID>
+    <ID>NewLineAtEndOfFile:Theme.kt$com.app.localai.ui.theme.Theme.kt</ID>
+    <ID>NewLineAtEndOfFile:Type.kt$com.app.localai.ui.theme.Type.kt</ID>
+    <ID>PrintStackTrace:KnowledgeBaseManager.kt$KnowledgeBaseManager$e</ID>
+    <ID>PrintStackTrace:LocalLlmManager.kt$LocalLlmManager$e</ID>
+    <ID>ReturnCount:LocalLlmManager.kt$LocalLlmManager$@Synchronized fun initializeEngine(): Boolean</ID>
+    <ID>ReturnCount:PdfTextExtractor.kt$PdfTextExtractor$fun selectRelevantPages(fullPdfText: String, userQuery: String, maxLength: Int = 3500): String</ID>
+    <ID>SwallowedException:PdfTextExtractor.kt$PdfTextExtractor$e: Exception</ID>
+    <ID>ThrowsCount:ModelDownloadWorker.kt$ModelDownloadWorker$private suspend fun downloadWithResume(partFile: File)</ID>
+    <ID>TooGenericExceptionCaught:KnowledgeBaseManager.kt$KnowledgeBaseManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LocalLlmManager.kt$LocalLlmManager$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:ModelDownloadWorker.kt$ModelDownloadWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PdfTextExtractor.kt$PdfTextExtractor$e: Exception</ID>
+    <ID>UseCheckOrError:KnowledgeBaseManager.kt$KnowledgeBaseManager$throw IllegalStateException("No readable text or slide content extracted from PDF.")</ID>
+    <ID>UseCheckOrError:ModelDownloadWorker.kt$ModelDownloadWorker$throw IllegalStateException( "Failed to finalize downloaded model file" )</ID>
+    <ID>UseCheckOrError:ModelDownloadWorker.kt$ModelDownloadWorker$throw IllegalStateException( "Final model file validation failed" )</ID>
+    <ID>UseCheckOrError:ModelDownloadWorker.kt$ModelDownloadWorker$throw IllegalStateException( "Server returned HTTP ${response.code}" )</ID>
+    <ID>UseCheckOrError:ModelDownloadWorker.kt$ModelDownloadWorker$throw IllegalStateException("Downloaded model file is empty")</ID>
+    <ID>UseCheckOrError:ModelDownloadWorker.kt$ModelDownloadWorker$throw IllegalStateException("Empty response body")</ID>
+    <ID>WildcardImport:ExampleUnitTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.material.icons.automirrored.filled.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.material.icons.filled.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.runtime.*</ID>
+  </CurrentIssues>
+</SmellBaseline>
