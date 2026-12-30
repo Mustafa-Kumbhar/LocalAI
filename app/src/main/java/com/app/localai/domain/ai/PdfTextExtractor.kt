@@ -2,6 +2,7 @@ package com.app.localai.domain.ai
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -19,6 +20,11 @@ class PdfTextExtractor @Inject constructor(
     @ApplicationContext private val context: Context,
     private val ocrEngine: LocalSlideOcrEngine
 ) {
+    private companion object {
+        const val OCR_LONG_SIDE_PX = 2000f
+        const val MAX_OCR_SCALE = 4f
+    }
+
     private val pdfTextCache = HashMap<String, String>()
 
     suspend fun extractFullPdfText(pdfFile: File, maxPagesToScan: Int = 10): String = withContext(Dispatchers.Default) {
@@ -34,11 +40,15 @@ class PdfTextExtractor @Inject constructor(
 
             for (i in 0 until totalPages) {
                 val page = renderer.openPage(i)
+                // Page sizes are in points (72 dpi), too coarse for OCR to read body text reliably.
+                val scale = (OCR_LONG_SIDE_PX / maxOf(page.width, page.height)).coerceIn(1f, MAX_OCR_SCALE)
                 val bitmap = Bitmap.createBitmap(
-                    page.width.coerceAtLeast(400),
-                    page.height.coerceAtLeast(500),
+                    (page.width * scale).toInt(),
+                    (page.height * scale).toInt(),
                     Bitmap.Config.ARGB_8888
                 )
+                // Most PDFs have no page background; without this, black text is lost on transparency.
+                bitmap.eraseColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 page.close()
 

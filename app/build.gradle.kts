@@ -18,12 +18,12 @@ val releaseKeystorePath = env("KEYSTORE_PATH")
 
 android {
     namespace = "com.app.localai"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.app.localai"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = ciRunNumber ?: 1
         versionName = "1.0.${ciRunNumber ?: "0-local"}"
 
