@@ -36,7 +36,10 @@ class ModelDownloadManager @Inject constructor(
             .setConstraints(constraints)
             .build()
 
-        workManager.enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        // The user chose to download on any network, so replace a request still waiting for Wi-Fi.
+        // A partly downloaded file is resumed.
+        val policy = if (requireWifi) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
+        workManager.enqueueUniqueWork(UNIQUE_WORK_NAME, policy, request)
     }
 
     fun getDownloadWorkInfoLiveData(): LiveData<List<WorkInfo>> {

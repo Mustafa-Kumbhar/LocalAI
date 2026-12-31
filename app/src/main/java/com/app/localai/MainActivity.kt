@@ -350,7 +350,7 @@ fun ModelStatusCard(
                     OutlinedButton(onClick = onDownloadClick) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Download Model File Now")
+                        Text("Download Model Now (1.6 GB)")
                     }
                 }
             }

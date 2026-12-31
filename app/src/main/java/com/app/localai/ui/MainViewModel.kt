@@ -143,11 +143,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = LocalCopilotUiState.Loading("Generating answer…")
             val combinedText = knowledgeBaseManager.getCombinedKnowledgeText()
-            val safeContext = if (combinedText.isNotBlank()) {
-                pdfTextExtractor.selectRelevantPages(combinedText, question)
-            } else {
-                "No uploaded document or custom text provided. General knowledge query mode."
-            }
+            val safeContext = pdfTextExtractor.selectRelevantPages(combinedText, question)
 
             val startMs = SystemClock.elapsedRealtime()
             val llmResult = llmManager.generateAnswer(safeContext, question)

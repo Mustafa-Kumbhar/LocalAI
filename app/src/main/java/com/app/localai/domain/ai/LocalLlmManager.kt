@@ -76,7 +76,7 @@ class LocalLlmManager @Inject constructor(
                     CRITICAL INSTRUCTION: Automatically correct any OCR typos, bad line breaks, or spelling mistakes present in the source context text. Output all answers with perfect English spelling, clean grammar, and correct terminology.<|im_end|>
                     <|im_start|>user
                     [DOCUMENT & KNOWLEDGE CONTEXT]
-                    $safeContextText
+                    ${safeContextText.ifBlank { NO_CONTEXT_PROMPT }}
                     [USER QUERY]$keywordHint
                     $userQuery<|im_end|>
                     <|im_start|>assistant
@@ -96,7 +96,7 @@ class LocalLlmManager @Inject constructor(
             }
 
             LocalAnswer(
-                bullets = extractRelevantContextBullets(contextText, userQuery, detectedKeywords),
+                bullets = OfflineMatcher.findBullets(contextText, userQuery, detectedKeywords),
                 usedLlm = false,
                 llmError = llmError
             )
@@ -117,34 +117,8 @@ class LocalLlmManager @Inject constructor(
             .filter { it.isNotBlank() && it.length >= 3 }
     }
 
-    private fun extractRelevantContextBullets(
-        contextText: String,
-        question: String,
-        medKeywords: List<String> = emptyList()
-    ): List<String> {
-        // Fallback local keyword matcher when LLM is unavailable
-        val rawLines = contextText.lines().map { it.trim() }.filter { it.length >= 3 }
-        val qTokens = question.lowercase().split(Regex("\\s+")).filter { it.length >= 3 }
-        val searchTokens = (qTokens + medKeywords.map { it.lowercase() }).distinct()
-
-        if (searchTokens.isNotEmpty() && rawLines.isNotEmpty()) {
-            val matched = rawLines.filter { line ->
-                val lineLower = line.lowercase()
-                searchTokens.any { token -> lineLower.contains(token) }
-            }
-            if (matched.isNotEmpty()) {
-                return matched.take(5).map { line ->
-                    line.replace(Regex("(\\w+)-\\s+(\\w+)"), "$1$2")
-                        .replace(Regex(" {2,}"), " ")
-                }
-            }
-        }
-
-        return if (rawLines.isNotEmpty()) {
-            rawLines.take(5).map { line ->
-                line.replace(Regex("(\\w+)-\\s+(\\w+)"), "$1$2")
-                    .replace(Regex(" {2,}"), " ")
-            }
-        } else listOf("No matching document context detected.")
+    private companion object {
+        const val NO_CONTEXT_PROMPT =
+            "No uploaded document or custom text provided. General knowledge query mode."
     }
 }

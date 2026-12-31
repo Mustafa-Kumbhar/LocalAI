@@ -45,6 +45,8 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
+            // Skip the Intel copies of the AI library (60+ MB); they are only useful on emulators.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
