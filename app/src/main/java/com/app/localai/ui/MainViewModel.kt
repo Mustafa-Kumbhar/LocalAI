@@ -12,6 +12,7 @@ import com.app.localai.domain.ai.PdfTextExtractor
 import com.app.localai.modeldownload.ModelDownloadManager
 import com.app.localai.modeldownload.ModelDownloadWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +29,8 @@ sealed interface LocalCopilotUiState {
         val isLocalLlmActive: Boolean,
         val sourceContextUsed: String,
         val elapsedMs: Long? = null,
-        val llmError: String? = null
+        val llmError: String? = null,
+        val isGenerating: Boolean = false
     ) : LocalCopilotUiState
     data class Error(val message: String) : LocalCopilotUiState
 }
@@ -52,6 +54,10 @@ class MainViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow<LocalCopilotUiState>(LocalCopilotUiState.Idle)
     val uiState: StateFlow<LocalCopilotUiState> = _uiState.asStateFlow()
+
+    // The model can only work on one question at a time.
+    private val _isAnswering = MutableStateFlow(false)
+    val isAnswering: StateFlow<Boolean> = _isAnswering.asStateFlow()
 
     private val _downloadState = MutableStateFlow(ModelDownloadUiState(isAvailable = llmManager.isModelAvailable()))
     val downloadState: StateFlow<ModelDownloadUiState> = _downloadState.asStateFlow()
@@ -138,15 +144,28 @@ class MainViewModel @Inject constructor(
         knowledgeBaseManager.removeItem(id)
     }
 
+    /** Loads the model ahead of the first question, which otherwise waits for it. */
+    fun prepareModel() {
+        viewModelScope.launch(Dispatchers.Default) { llmManager.initializeEngine() }
+    }
+
     fun queryCopilot(question: String) {
-        if (question.isBlank()) return
+        if (question.isBlank() || _isAnswering.value) return
+        _isAnswering.value = true
         viewModelScope.launch {
             _uiState.value = LocalCopilotUiState.Loading("Generating answer…")
             val combinedText = knowledgeBaseManager.getCombinedKnowledgeText()
             val safeContext = pdfTextExtractor.selectRelevantPages(combinedText, question)
 
             val startMs = SystemClock.elapsedRealtime()
-            val llmResult = llmManager.generateAnswer(safeContext, question)
+            val llmResult = llmManager.generateAnswer(safeContext, question) { partialBullets ->
+                _uiState.value = LocalCopilotUiState.Success(
+                    bullets = partialBullets,
+                    isLocalLlmActive = true,
+                    sourceContextUsed = safeContext.take(100) + "...",
+                    isGenerating = true
+                )
+            }
             llmResult.onSuccess { answer ->
                 _uiState.value = LocalCopilotUiState.Success(
                     bullets = answer.bullets,
@@ -158,6 +177,7 @@ class MainViewModel @Inject constructor(
             }.onFailure { error ->
                 _uiState.value = LocalCopilotUiState.Error(error.message ?: "Inference error")
             }
+            _isAnswering.value = false
         }
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -92,6 +93,7 @@ fun LocalAiAssistantScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val isAnswering by viewModel.isAnswering.collectAsState()
     val downloadState by viewModel.downloadState.collectAsState()
     val knowledgeItems by viewModel.knowledgeItems.collectAsState()
 
@@ -188,11 +190,14 @@ fun LocalAiAssistantScreen(
                     OutlinedTextField(
                         value = userQuery,
                         onValueChange = { userQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { if (it.isFocused) viewModel.prepareModel() },
                         placeholder = { Text("e.g. Ask any question or request key takeaways from your documents...") },
                         maxLines = 3,
                         trailingIcon = {
                             IconButton(
+                                enabled = !isAnswering,
                                 onClick = {
                                     if (userQuery.isNotBlank()) {
                                         viewModel.queryCopilot(userQuery)
@@ -212,7 +217,7 @@ fun LocalAiAssistantScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = userQuery.isNotBlank()
+                        enabled = userQuery.isNotBlank() && !isAnswering
                     ) {
                         Text("Generate Local AI Answer")
                     }
@@ -405,6 +410,9 @@ fun ResultsCard(state: LocalCopilotUiState.Success) {
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                if (state.isGenerating) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                }
                 state.elapsedMs?.let { elapsedMs ->
                     Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))

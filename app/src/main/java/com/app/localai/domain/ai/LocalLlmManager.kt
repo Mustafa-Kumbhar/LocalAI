@@ -55,7 +55,12 @@ class LocalLlmManager @Inject constructor(
         }
     }
 
-    suspend fun generateAnswer(contextText: String, userQuery: String): Result<LocalAnswer> = withContext(Dispatchers.Default) {
+    /** [onPartial] receives the answer so far each time the model adds to it, on a background thread. */
+    suspend fun generateAnswer(
+        contextText: String,
+        userQuery: String,
+        onPartial: (List<String>) -> Unit = {}
+    ): Result<LocalAnswer> = withContext(Dispatchers.Default) {
         runCatching {
             // Trim input context to ensure fast prefill while supporting detailed context
             val safeContextText = if (contextText.length > 3000) contextText.take(3000) + "\n..." else contextText
@@ -65,32 +70,23 @@ class LocalLlmManager @Inject constructor(
             if (isModelAvailable() && !initializeEngine()) {
                 llmError = "The AI model could not be loaded."
             } else if (isModelAvailable()) {
-                val keywordHint = if (detectedKeywords.isNotEmpty()) {
-                    "\nIdentified Key Terms: ${detectedKeywords.joinToString(", ")}"
-                } else ""
-
-                // Qwen ChatML prompt instructing the model to fix spelling/OCR typos and provide clean English output
-                val prompt = """
-                    <|im_start|>system
-                    You are an expert local AI knowledge assistant. Provide a clear, detailed, thorough, and accurate answer to the user's query based on the document and knowledge context provided below.
-                    CRITICAL INSTRUCTION: Automatically correct any OCR typos, bad line breaks, or spelling mistakes present in the source context text. Output all answers with perfect English spelling, clean grammar, and correct terminology.<|im_end|>
-                    <|im_start|>user
-                    [DOCUMENT & KNOWLEDGE CONTEXT]
-                    ${safeContextText.ifBlank { NO_CONTEXT_PROMPT }}
-                    [USER QUERY]$keywordHint
-                    $userQuery<|im_end|>
-                    <|im_start|>assistant
-                """.trimIndent()
+                val prompt = QwenChat.buildPrompt(safeContextText, userQuery, detectedKeywords)
 
                 val rawResponse = try {
-                    llmInference?.generateResponse(prompt) ?: ""
+                    val answerSoFar = StringBuilder()
+                    llmInference?.generateResponseAsync(prompt) { newText, done ->
+                        answerSoFar.append(newText)
+                        // The complete answer is returned below, so a late last update can't overwrite it.
+                        val bulletsSoFar = QwenChat.parseAnswer(answerSoFar.toString())
+                        if (!done && bulletsSoFar.isNotEmpty()) onPartial(bulletsSoFar)
+                    }?.get() ?: ""
                 } catch (e: Throwable) {
                     e.printStackTrace()
                     llmError = "The AI model failed to generate an answer."
                     ""
                 }
 
-                val bullets = parseBullets(rawResponse)
+                val bullets = QwenChat.parseAnswer(rawResponse)
                 if (bullets.isNotEmpty()) return@runCatching LocalAnswer(bullets, usedLlm = true)
                 llmError = llmError ?: "The AI model returned an empty answer."
             }
@@ -101,24 +97,5 @@ class LocalLlmManager @Inject constructor(
                 llmError = llmError
             )
         }
-    }
-
-    private fun parseBullets(rawText: String): List<String> {
-        val cleanText = rawText
-            .replace("<|im_end|>", "")
-            .replace("<|im_start|>", "")
-            .replace("\\n", "\n")
-            .replace(Regex("(\\w+)-\\s*\\n\\s*(\\w+)"), "$1$2")
-            .replace(Regex(" {2,}"), " ")
-            .trim()
-
-        return cleanText.split("\n")
-            .map { line -> line.trim().replace(Regex("^[•\\-\\*\t\\d\\.\\s]+"), "").trim() }
-            .filter { it.isNotBlank() && it.length >= 3 }
-    }
-
-    private companion object {
-        const val NO_CONTEXT_PROMPT =
-            "No uploaded document or custom text provided. General knowledge query mode."
     }
 }
