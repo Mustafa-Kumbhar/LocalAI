@@ -65,6 +65,7 @@ jobs:
     env:
       KEYSTORE_PATH: /tmp/release.keystore
       VERSION: 1.0.${{ github.run_number }}
+      HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -135,3 +136,15 @@ jobs:
           else
             gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "LocalAI $VERSION" --generate-notes
           fi
+
+      # Skipped until the PLAY_SERVICE_ACCOUNT_JSON secret exists.
+      # Repository variables PLAY_TRACK and PLAY_STATUS override the defaults.
+      - name: Publish to Google Play
+        if: env.HAS_PLAY_KEY == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.app.localai
+          releaseFiles: dist/*.aab
+          tracks: ${{ vars.PLAY_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_STATUS || 'draft' }}
